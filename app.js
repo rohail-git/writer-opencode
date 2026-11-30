@@ -35,34 +35,34 @@
 
   const PRESET_PROMPTS = {
     fantasy: {
-      title: 'The Obsidian Spire',
+      title: 'Fantasy Epic',
       system: 'Write in a rich, immersive fantasy style with deep sensory details. Focus on atmosphere, ancient magic, and character interiority. Third-person limited.',
-      prompt: 'A cold mist wreathed the base of the Obsidian Spire as Lyra reached for the rusted iron knocker.'
+      prompt: ''
     },
     noir: {
-      title: 'Neon Shadows',
+      title: 'Noir Mystery',
       system: 'Hardboiled noir detective fiction. Gritty prose, cynical voice, rain-slicked neon streets, punchy metaphors. First-person POV.',
-      prompt: 'The rain came down like cold nails, washing away the blood in the gutter outside Club Sin.'
+      prompt: ''
     },
     scifi: {
-      title: 'Station Horizon',
+      title: 'Sci-Fi Adventure',
       system: 'Hard sci-fi atmosphere, technical realism mixed with eerie solitude in deep space. Third-person omniscient.',
-      prompt: 'The gravity ring shuddered with a deep, hydraulic thrum as Sector 4 lost primary life support.'
+      prompt: ''
     },
     romance: {
-      title: 'Notes by Candlelight',
+      title: 'Romance',
       system: 'Emotional depth, romantic tension, rich psychological nuances, and beautiful lyrical prose.',
-      prompt: 'The parchment trembled slightly in her fingers across the flickering candlelight.'
+      prompt: ''
     },
     horror: {
-      title: 'The Hollow Woods',
+      title: 'Horror',
       system: 'Psychological horror, mounting dread, unsettling sensory details, slow-burn atmospheric tension.',
-      prompt: 'The compass needle spun wildly, pointing not north, but straight down into the black peat.'
+      prompt: ''
     },
     literary: {
-      title: 'The Last Train Home',
+      title: 'Literary Fiction',
       system: 'Literary fiction. Precise, evocative language, profound emotional observations, nuanced character studies.',
-      prompt: 'Station platforms at dawn always smelled of damp coal dust and lost time.'
+      prompt: ''
     }
   };
 
@@ -211,11 +211,11 @@
     // Default initial story
     return [{
       id: generateId(),
-      title: 'The Obsidian Spire',
-      systemPrompt: PRESET_PROMPTS.fantasy.system,
-      tags: ['Fantasy', 'Epic', 'Mystery'],
-      notepad: 'Characters:\n- Lyra: Rogue scholar with an obsidian amulet.\n\nWorld:\n- The Spire stands at the edge of the Shattered Wastes.',
-      content: PRESET_PROMPTS.fantasy.prompt,
+      title: 'Untitled Story',
+      systemPrompt: '',
+      tags: [],
+      notepad: '',
+      content: '',
       undoHistory: [],
       redoHistory: [],
       generationsCount: 0,
@@ -654,10 +654,12 @@
         els.storyTitle.textContent = preset.title;
         els.systemPrompt.value = preset.system;
         const story = getCurrentStory();
-        story.content = preset.prompt;
+        if (preset.prompt) {
+          story.content = preset.prompt;
+        }
         saveCurrentStoryFromUI();
         loadCurrentStoryToUI();
-        showToast(`Loaded ${preset.title} preset`, 'success');
+        showToast(`Loaded ${preset.title} style template`, 'success');
       }
     });
 
