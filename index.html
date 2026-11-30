@@ -1,13 +1,393 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23818cf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z'/><path d='M6 6h10'/><path d='M6 10h10'/></svg>" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AuraScript — Zen AI Story Writer</title>
-  </head>
-  <body class="bg-[#0f1117] text-slate-100 min-h-screen">
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Writer's Studio — Interactive Fiction Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn" id="btn-stories" title="Stories (Ctrl+Shift+S)">📚</button>
+      </div>
+      <div class="topbar-center">
+        <span id="story-title" class="story-title" contenteditable="true" spellcheck="false">Untitled Story</span>
+        <button class="icon-btn" id="btn-title-menu" title="Story options">⋯</button>
+      </div>
+      <div class="topbar-right">
+        <span id="autosave-indicator" class="autosave-indicator" title="Auto-save status">● Saved</span>
+        <button class="icon-btn" id="btn-notepad" title="Notepad (Ctrl+Shift+N)">📝</button>
+      </div>
+    </header>
+
+    <!-- System / Style Instruction Box -->
+    <section class="panel system-panel">
+      <div class="panel-header">
+        <span class="panel-label">System / Style Instructions</span>
+        <div class="panel-header-actions">
+          <button class="icon-btn small" id="btn-save-template" title="Save as template">💾</button>
+          <button class="icon-btn small" id="btn-load-template" title="Load template">📁</button>
+          <button class="icon-btn small" id="btn-tags" title="Genre/Style Tags">🏷️</button>
+        </div>
+      </div>
+      <textarea id="system-prompt" class="textarea system-textarea" spellcheck="true" placeholder="Define POV, tone, pacing, style rules… e.g. 'Write in third-person limited, past tense. Expand beats into rich, sensory paragraphs without advancing the plot beyond the user's beat. Show, don't tell. Deep interiority.'"></textarea>
+    </section>
+
+    <!-- Toolbar Row -->
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button class="icon-btn" id="btn-theme" title="Theme (T)">🎨</button>
+        <button class="icon-btn" id="btn-focus-mode" title="Focus Mode (F)">🔍</button>
+      </div>
+      <div class="toolbar-right">
+        <button class="icon-btn" id="btn-tools" title="Tools & API Settings (Ctrl+,)">🔧</button>
+      </div>
+    </div>
+
+    <!-- Main Story Editor -->
+    <section class="panel story-panel">
+      <div class="panel-header">
+        <span class="panel-label">Story</span>
+        <span class="word-count" id="word-count">0 words</span>
+      </div>
+      <div class="editor-wrapper">
+        <div id="story-editor" class="story-editor" contenteditable="true" spellcheck="true" role="textbox" aria-label="Story content"></div>
+      </div>
+      <!-- Action Bar -->
+      <div class="action-bar">
+        <button class="icon-btn action-btn" id="btn-dislike" title="Dislike / Regenerate with critique (Ctrl+Shift+Z)">👎</button>
+        <button class="icon-btn action-btn" id="btn-like" title="Mark last generation good (Ctrl+Shift+L)">👍</button>
+        <button class="icon-btn action-btn" id="btn-regenerate" title="Regenerate last chunk (Ctrl+R)">🔄</button>
+        <button class="icon-btn action-btn" id="btn-undo" title="Undo / Delete last chunk (Ctrl+Z)">🗑️</button>
+        <button class="icon-btn action-btn" id="btn-redo" title="Redo (Ctrl+Y)" disabled>↩️</button>
+        <button class="icon-btn action-btn" id="btn-insert-summary" title="Insert memory summary block">🧠</button>
+        <button class="icon-btn action-btn" id="btn-copy-story" title="Copy clean story (no summaries)">📋</button>
+      </div>
+    </section>
+
+    <!-- Steering / Beat Input Box -->
+    <section class="panel steer-panel">
+      <div class="panel-header">
+        <span class="panel-label">Steering / Beat Input</span>
+        <span class="steer-char-count" id="steer-char-count">0 / 2000 chars</span>
+      </div>
+      <div class="steer-wrapper">
+        <textarea id="steer-input" class="textarea steer-textarea" spellcheck="true" maxlength="2000" placeholder="Type a beat, action, or scene direction… e.g. 'The detective enters the rain-slicked alley, lantern flickering.'"></textarea>
+        <div class="steer-buttons">
+          <button class="icon-btn steer-btn" id="btn-clear-steer" title="Clear steering input">🗑️</button>
+          <button class="icon-btn steer-btn" id="btn-suggest" title="Suggest next beats (Ctrl+Shift+I)">💡</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Generation Controls -->
+    <div class="generation-controls">
+      <button class="icon-btn preset-btn" id="btn-preset" title="Quick prompt presets">🧙</button>
+      <button class="primary-btn" id="btn-continue" title="Continue story (Ctrl+Enter)">
+        <span class="btn-icon">▶️</span>
+        <span class="btn-text">continue story</span>
+        <span class="btn-loader" hidden>⏳</span>
+      </button>
+      <button class="icon-btn" id="btn-manual-summary" title="Generate memory summary now (Ctrl+Shift+M)">🧠</button>
+    </div>
+    <div class="generation-options">
+      <select id="paragraph-count" class="select" title="Paragraphs to generate">
+        <option value="1">1 paragraph</option>
+        <option value="2" selected>2 paragraphs</option>
+        <option value="3">3 paragraphs</option>
+        <option value="4">4 paragraphs</option>
+        <option value="5">5 paragraphs</option>
+      </select>
+      <button class="icon-btn" id="btn-images" title="Generate images for latest scene">🖼️</button>
+    </div>
+
+    <!-- Ambient Music Player Strip -->
+    <div class="music-player" id="music-player">
+      <span class="music-label">— music —</span>
+      <button class="icon-btn music-btn" id="btn-prev-track" title="Previous track">⏮️</button>
+      <select id="track-select" class="select music-select" title="Select ambient track"></select>
+      <button class="icon-btn music-btn" id="btn-add-track" title="Add custom track URL">+</button>
+      <button class="icon-btn music-btn" id="btn-next-track" title="Next track">⏭️</button>
+      <button class="icon-btn music-btn" id="btn-play-pause" title="Play/Pause (Space)" aria-pressed="false">⏯️</button>
+      <button class="icon-btn music-btn" id="btn-loop" title="Toggle loop" aria-pressed="false">🔁</button>
+      <input type="range" id="music-volume" class="music-volume" min="0" max="100" value="30" title="Volume" aria-label="Volume">
+    </div>
+
+    <!-- Persistence & Share Bar -->
+    <div class="persistence-bar">
+      <button class="icon-btn persist-btn" id="btn-save" title="Save story (Ctrl+S)">💾</button>
+      <button class="icon-btn persist-btn" id="btn-load" title="Load story from file">📁</button>
+      <button class="icon-btn persist-btn" id="btn-share" title="Share story (copy link)">🔗</button>
+      <input type="file" id="file-load" accept=".json,.txt" hidden />
+    </div>
+
+    <!-- Footer Help Box -->
+    <footer class="help-box">
+      <details>
+        <summary>Help & Shortcuts</summary>
+        <div class="help-content">
+          <p><strong>Manual editing:</strong> Click anywhere in the story box to edit directly. All changes auto-save.</p>
+          <p><strong>Memory blocks:</strong> <code>SUMMARY^n:</code> paragraphs extend long-term AI memory. They appear inline with blue headers.</p>
+          <p><strong>Shortcuts:</strong> <kbd>Ctrl+Enter</kbd> Continue · <kbd>Ctrl+R</kbd> Regenerate · <kbd>Ctrl+Z</kbd> Undo · <kbd>Ctrl+Y</kbd> Redo · <kbd>Ctrl+S</kbd> Save · <kbd>Ctrl+,</kbd> Settings · <kbd>Ctrl+F</kbd> Find · <kbd>T</kbd> Theme</p>
+          <div class="help-buttons">
+            <button class="text-btn" id="btn-copy-no-summaries">📋 Copy story (no summaries)</button>
+            <button class="text-btn" id="btn-copy-html">📄 Copy as HTML</button>
+          </div>
+        </div>
+      </details>
+      <div class="footer-stats" id="footer-stats"></div>
+    </footer>
+
+    <!-- Modals/Drawers -->
+    <!-- Stories Modal -->
+    <dialog id="modal-stories" class="modal">
+      <div class="modal-content">
+        <header class="modal-header">
+          <h3>📚 Stories</h3>
+          <button class="icon-btn modal-close" id="close-stories">✕</button>
+        </header>
+        <div class="modal-body">
+          <button class="text-btn primary" id="btn-new-story">+ New Story</button>
+          <ul id="stories-list" class="stories-list"></ul>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Title Menu Dropdown -->
+    <div id="dropdown-title" class="dropdown hidden">
+      <button class="dropdown-item" data-action="duplicate">📄 Duplicate Story</button>
+      <button class="dropdown-item" data-action="export-json">💾 Export JSON</button>
+      <button class="dropdown-item" data-action="export-txt">📄 Export Text</button>
+      <button class="dropdown-item danger" data-action="reset">🗑️ Reset Story</button>
+    </div>
+
+    <!-- Notepad Modal -->
+    <dialog id="modal-notepad" class="modal wide">
+      <div class="modal-content">
+        <header class="modal-header">
+          <h3>📝 Notepad</h3>
+          <button class="icon-btn modal-close" id="close-notepad">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="notepad-tabs">
+            <button class="tab-btn active" data-tab="characters">Characters</button>
+            <button class="tab-btn" data-tab="worldbuilding">Worldbuilding</button>
+            <button class="tab-btn" data-tab="plot">Plot Outline</button>
+          </div>
+          <div class="notepad-panels">
+            <textarea id="notepad-characters" class="textarea notepad-textarea notepad-panel active" spellcheck="true" placeholder="Character notes, traits, relationships…"></textarea>
+            <textarea id="notepad-worldbuilding" class="textarea notepad-textarea notepad-panel" spellcheck="true" placeholder="World details, locations, magic systems, lore…"></textarea>
+            <textarea id="notepad-plot" class="textarea notepad-textarea notepad-panel" spellcheck="true" placeholder="Plot outline, beats, act structure…"></textarea>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Tags Modal -->
+    <dialog id="modal-tags" class="modal small">
+      <div class="modal-content">
+        <header class="modal-header">
+          <h3>🏷️ Genre / Style Tags</h3>
+          <button class="icon-btn modal-close" id="close-tags">✕</button>
+        </header>
+        <div class="modal-body">
+          <div id="tags-display" class="tags-display"></div>
+          <div class="tag-input-row">
+            <input type="text" id="tag-input" class="input" placeholder="Add tag…" />
+            <button class="btn small" id="btn-add-tag">Add</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Tools Modal -->
+    <dialog id="modal-tools" class="modal wide">
+      <div class="modal-content">
+        <header class="modal-header">
+          <h3>🔧 Tools & API Settings</h3>
+          <button class="icon-btn modal-close" id="close-tools">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="tools-tabs">
+            <button class="tab-btn active" data-tool-tab="api">API Settings</button>
+            <button class="tab-btn" data-tool-tab="find">Find & Replace</button>
+            <button class="tab-btn" data-tool-tab="stats">Word Count</button>
+          </div>
+          <div class="tool-panel active" id="panel-api">
+            <div class="field">
+              <label for="api-url">Base URL</label>
+              <input type="text" id="api-url" class="input" placeholder="https://integrate.api.nvidia.com/v1" />
+            </div>
+            <div class="field">
+              <label for="api-key">API Key</label>
+              <input type="password" id="api-key" class="input" placeholder="Leave empty for Demo Mode" />
+            </div>
+            <div class="field">
+              <label for="model-name">Model Name</label>
+              <input type="text" id="model-name" class="input" placeholder="e.g. meta/llama-3.1-405b-instruct" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="temperature">Temperature</label>
+                <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.8" />
+                <span id="temp-value">0.8</span>
+              </div>
+              <div class="field">
+                <label for="max-tokens">Max Tokens</label>
+                <input type="number" id="max-tokens" class="input" value="2048" min="128" max="8192" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="summary-interval">Summary Interval (generations)</label>
+              <input type="number" id="summary-interval" class="input" value="3" min="1" max="20" />
+            </div>
+            <div class="field">
+              <label for="word-count-goal">Word Count Goal</label>
+              <input type="number" id="word-count-goal" class="input" value="50000" min="1000" max="1000000" step="1000" />
+            </div>
+            <label class="checkbox-field">
+              <input type="checkbox" id="demo-mode" checked />
+              <span>Demo / Mock Writer Mode (no API key)</span>
+            </label>
+            <button class="btn primary" id="btn-test-api">Test Connection</button>
+          </div>
+          <div class="tool-panel" id="panel-find">
+            <div class="field">
+              <label for="find-input">Find</label>
+              <input type="text" id="find-input" class="input" placeholder="Text to find" />
+            </div>
+            <div class="field">
+              <label for="replace-input">Replace with</label>
+              <input type="text" id="replace-input" class="input" placeholder="Replacement text" />
+            </div>
+            <div class="field-row">
+              <button class="btn" id="btn-find-prev">Find Previous</button>
+              <button class="btn" id="btn-find-next">Find Next</button>
+              <button class="btn" id="btn-replace">Replace</button>
+              <button class="btn primary" id="btn-replace-all">Replace All</button>
+            </div>
+          </div>
+          <div class="tool-panel" id="panel-stats">
+            <div class="stats-grid" id="stats-grid"></div>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Theme Picker Dropdown -->
+    <div id="dropdown-theme" class="dropdown hidden">
+      <button class="dropdown-item" data-theme="pitch-black">🌑 Pitch Black</button>
+      <button class="dropdown-item" data-theme="classic-dark">🌃 Classic Dark</button>
+      <button class="dropdown-item" data-theme="sepia-night">🌙 Sepia Night</button>
+      <button class="dropdown-item" data-theme="high-contrast">⚡ High Contrast</button>
+    </div>
+
+    <!-- Preset Prompts Dropdown -->
+    <div id="dropdown-preset" class="dropdown hidden">
+      <button class="dropdown-item" data-preset="fantasy">🏰 Fantasy Epic</button>
+      <button class="dropdown-item" data-preset="noir">🕵️ Noir Mystery</button>
+      <button class="dropdown-item" data-preset="scifi">🚀 Sci-Fi Adventure</button>
+      <button class="dropdown-item" data-preset="romance">💕 Romance</button>
+      <button class="dropdown-item" data-preset="horror">👻 Horror</button>
+      <button class="dropdown-item" data-preset="literary">📖 Literary Fiction</button>
+      <button class="dropdown-item" data-preset="custom">✏️ Custom…</button>
+    </div>
+
+    <!-- Image Generation Modal -->
+    <dialog id="modal-images" class="modal">
+      <div class="modal-content">
+        <header class="modal-header">
+          <h3>🖼️ Generate Scene Image</h3>
+          <button class="icon-btn modal-close" id="close-images">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="field">
+            <label for="image-prompt">Image Prompt</label>
+            <textarea id="image-prompt" class="textarea" rows="3" placeholder="Describe the scene to generate…"></textarea>
+          </div>
+          <div class="field">
+            <label for="image-endpoint">Image API Endpoint (optional)</label>
+            <input type="text" id="image-endpoint" class="input" placeholder="e.g. https://api.example.com/v1/images/generations" />
+          </div>
+          <div class="field">
+            <label for="image-model">Image Model</label>
+            <input type="text" id="image-model" class="input" placeholder="e.g. dall-e-3, stable-diffusion-xl" />
+          </div>
+          <div class="field-row">
+            <button class="btn" id="btn-auto-prompt">Auto-generate Prompt</button>
+            <button class="btn primary" id="btn-generate-image">Generate Image</button>
+          </div>
+          <div id="image-result" class="image-result hidden">
+            <img id="generated-image" src="" alt="Generated scene" />
+            <button class="btn" id="btn-copy-image-prompt">Copy Prompt</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Add Track Modal -->
+    <dialog id="modal-add-track" class="modal small">
+      <div class="modal-content">
+        <header class="modal-header">
+          <h3>+ Add Custom Track</h3>
+          <button class="icon-btn modal-close" id="close-add-track">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="field">
+            <label for="track-name">Track Name</label>
+            <input type="text" id="track-name" class="input" placeholder="My Ambient Track" />
+          </div>
+          <div class="field">
+            <label for="track-url">Audio URL (MP3/OGG/WAV)</label>
+            <input type="text" id="track-url" class="input" placeholder="https://example.com/track.mp3" />
+          </div>
+          <button class="btn primary" id="btn-save-track">Add Track</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- New Story Modal -->
+    <dialog id="modal-new-story" class="modal small">
+      <div class="modal-content">
+        <header class="modal-header">
+          <h3>New Story</h3>
+          <button class="icon-btn modal-close" id="close-new-story">✕</button>
+        </header>
+        <div class="modal-body">
+          <div class="field">
+            <label for="new-story-title">Title</label>
+            <input type="text" id="new-story-title" class="input" placeholder="Enter story title" autofocus />
+          </div>
+          <button class="btn primary" id="btn-create-story">Create</button>
+        </div>
+      </dialog>
+    </dialog>
+
+    <!-- Share Modal -->
+    <dialog id="modal-share" class="modal">
+      <div class="modal-content">
+        <header class="modal-header">
+          <h3>🔗 Share & Export Story</h3>
+          <button class="icon-btn modal-close" id="close-share">✕</button>
+        </header>
+        <div class="modal-body">
+          <button class="btn primary" id="btn-copy-link">Copy Share Link</button>
+          <button class="btn" id="btn-download-json">Download JSON Snapshot</button>
+          <button class="btn" id="btn-download-md">Download Markdown (.md)</button>
+          <button class="btn" id="btn-download-html">Download HTML (.html)</button>
+          <button class="btn" id="btn-download-txt">Download Text (.txt)</button>
+          <p class="share-note">Link contains compressed story state. Works offline.</p>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
 </html>
